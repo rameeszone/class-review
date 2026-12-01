@@ -94,7 +94,9 @@ Resources:
 6. ECR repository `class-review` (scan on push; lifecycle: keep the last 10 images).
 7. Route 53 `A` record `class-review.rameesmuhammed.com` → the Elastic IP (zone looked up by name).
 8. GitHub OIDC provider (`token.actions.githubusercontent.com`) and a deploy role trusted **only** for
-   `repo:rameeszone/class-review:ref:refs/heads/main`, allowed to: push to this ECR repo,
+   `main` of this repo. The repo's tokens use GitHub's immutable subject format, so the trusted subject is
+   `repo:rameeszone@12405189/class-review@1479599268:ref:refs/heads/main` (public GitHub owner and repo
+   IDs; check with `gh api repos/rameeszone/class-review/actions/oidc/customization/sub`). Allowed to: push to this ECR repo,
    `ssm:SendCommand` on the tagged instance, `ssm:GetCommandInvocation`, `ec2:DescribeInstances`.
 9. SSM SecureString `/class-review/llm-api-key`: created by hand once with the CLI (the value never goes
    into OpenTofu state or the repo).
