@@ -102,8 +102,12 @@ Weights and the Poor / Average / Good / Excellent thresholds are set in calibrat
 
 ## App and hosting
 
-- Streamlit (simple, accessible). Upload limit raised for ~250 MB files.
-- Host on Hugging Face Spaces (free CPU, handles large uploads); API key as a Space secret.
+Hosting and delivery follow [ENGINEERING.md](ENGINEERING.md) (owner decision, 2026-12-01).
+
+- Streamlit (simple, accessible). Upload limit set in the container settings (ENGINEERING.md).
+- Host on AWS: one EC2 `t3.large` behind Caddy (HTTPS) at `https://class-review.rameesmuhammed.com`,
+  created with OpenTofu, deployed by GitHub Actions (OIDC). LLM API key in SSM Parameter Store.
+- `main` is protected: each build step is a feature branch + PR with green CI; the owner merges.
 - Show progress for each step; a typical class should finish within a few minutes.
 
 ## Time plan

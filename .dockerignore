@@ -1,0 +1,16 @@
+# Keep the build context small and free of confidential or local files.
+.git
+.venv
+data
+models
+tests
+scripts
+**/__pycache__
+.pytest_cache
+.ruff_cache
+.env
+*.mp4
+*.vtt
+*.wav
+CLAUDE.md
+WORKLOG.md
