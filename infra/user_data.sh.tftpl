@@ -1,0 +1,34 @@
+#!/bin/bash
+# First boot of the class-review server (rendered by OpenTofu; see infra/compute.tf).
+set -euo pipefail
+
+dnf install -y docker
+systemctl enable --now docker
+
+# Docker Compose plugin (not packaged for Amazon Linux 2023).
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL -o /usr/local/lib/docker/cli-plugins/docker-compose \
+  "https://github.com/docker/compose/releases/download/${compose_version}/docker-compose-linux-x86_64"
+chmod 755 /usr/local/lib/docker/cli-plugins/docker-compose
+
+install -d -m 755 /opt/${project}
+cd /opt/${project}
+echo "${compose_b64}" | base64 -d > compose.yaml
+echo "${caddyfile_b64}" | base64 -d > Caddyfile
+echo "${update_b64}" | base64 -d > update.sh
+chmod 700 update.sh
+
+# Non-secret settings used by compose.yaml and update.sh.
+cat > deploy.env <<EOF
+AWS_REGION=${region}
+REGISTRY=${registry}
+APP_IMAGE=${image}
+SITE_ADDRESS=${hostname}
+PROJECT=${project}
+EOF
+
+# Start Caddy now so the HTTPS certificate is obtained early. The app image only exists after the
+# first deploy from GitHub Actions, so a failed first app pull is expected and not fatal here.
+(umask 077 && : > .env)   # compose needs the app's env file to exist; update.sh fills it
+docker compose --env-file deploy.env up -d caddy
+./update.sh || echo "No app image yet: it will be started by the first deploy."
