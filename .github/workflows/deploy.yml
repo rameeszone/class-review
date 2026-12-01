@@ -1,0 +1,75 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write # OIDC to AWS; no stored AWS keys
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false # one deploy at a time; never cancel a deploy half-way
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  ECR_REPOSITORY: class-review
+  APP_URL: https://class-review.rameesmuhammed.com
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Assume the deploy role (OIDC)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Log in to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push the image (tagged with the commit SHA)
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/class-review:${{ github.sha }}
+        run: |
+          docker build -t "$IMAGE" .
+          docker push --quiet "$IMAGE"
+
+      - name: Keep the running image as "previous", point "current" at this commit
+        id: tags
+        run: |
+          set +e
+          scripts/ecr_retag.sh current previous
+          rc=$?
+          set -e
+          if [ "$rc" -eq 0 ]; then echo "has_previous=true" >> "$GITHUB_OUTPUT";
+          elif [ "$rc" -eq 3 ]; then echo "First deploy: no previous image"; echo "has_previous=false" >> "$GITHUB_OUTPUT";
+          else exit "$rc"; fi
+          scripts/ecr_retag.sh "${{ github.sha }}" current
+
+      - name: Redeploy on the server (SSM)
+        run: scripts/redeploy.sh
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 10 "$APP_URL/_stcore/health"; then echo; echo "Healthy (try $i)"; exit 0; fi
+            sleep 10
+          done
+          echo "App is not healthy at $APP_URL" >&2
+          exit 1
+
+      - name: Roll back to the previous image
+        if: failure() && steps.tags.outcome == 'success' && steps.tags.outputs.has_previous == 'true'
+        run: |
+          scripts/ecr_retag.sh previous current
+          scripts/redeploy.sh
+          echo "Rolled back to the previous image; this deploy failed." >&2
+          exit 1
