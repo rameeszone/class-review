@@ -36,3 +36,4 @@ infra/.terraform/
 *.tfstate.*
 *.tfplan
 crash.log
+infra/*.log

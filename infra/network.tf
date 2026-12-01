@@ -65,7 +65,7 @@ resource "aws_vpc_security_group_ingress_rule" "https" {
 
 resource "aws_vpc_security_group_egress_rule" "all" {
   security_group_id = aws_security_group.app.id
-  description       = "All outbound (packages, ECR, SSM, LLM API, Let's Encrypt)"
+  description       = "All outbound (packages, ECR, SSM, LLM API, Lets Encrypt)" # AWS allows no apostrophes here
   cidr_ipv4         = "0.0.0.0/0"
   ip_protocol       = "-1"
 }
