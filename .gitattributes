@@ -1,0 +1,9 @@
+# Store and check out text files with LF line endings (shell scripts must be LF inside Docker).
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.onnx binary
+*.pdf binary
+*.mp4 binary
+*.wav binary
