@@ -72,7 +72,9 @@ Sample data lives in `data/` (git-ignored) and is only used locally.
 
 - `Dockerfile`: python:3.12-slim, `apt-get install ffmpeg`, install requirements, copy `app/`, non-root user,
   `EXPOSE 8501`, healthcheck on `/_stcore/health`.
-- Streamlit settings: `server.maxUploadSize=300` (MB), headless, no usage stats.
+- Streamlit settings: `server.maxUploadSize=500` (MB; the largest sample is 340 MB), headless, no usage stats.
+  Streamlit holds an upload in memory, so the app writes it to the per-run temp folder at once and drops
+  the in-memory copy before analysis.
 
 ## Infrastructure (`infra/`)
 

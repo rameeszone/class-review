@@ -1,0 +1,7 @@
+[server]
+headless = true
+# MB; the largest sample recording is 340 MB (decision D11).
+maxUploadSize = 500
+
+[browser]
+gatherUsageStats = false
