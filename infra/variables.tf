@@ -22,10 +22,14 @@ variable "hostname" {
   default     = "class-review.rameesmuhammed.com"
 }
 
-variable "github_repo" {
-  description = "GitHub repository allowed to deploy (owner/name)."
+variable "github_oidc_subject_prefix" {
+  description = <<-EOT
+    Subject prefix GitHub puts in this repo's OIDC tokens. The repo uses GitHub's immutable subject
+    format (owner and repo names plus their numeric IDs), so a deleted-and-recreated repo with the same
+    name cannot deploy. Check with: gh api repos/OWNER/REPO/actions/oidc/customization/sub
+  EOT
   type        = string
-  default     = "rameeszone/class-review"
+  default     = "repo:rameeszone@12405189/class-review@1479599268"
 }
 
 variable "instance_type" {
