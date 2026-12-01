@@ -1,0 +1,17 @@
+[project]
+name = "class-review"
+version = "0.1.0"
+description = "Rates the quality of an online class recording with evidenced observations."
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["integration: needs external tools, packages or model files"]

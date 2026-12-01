@@ -1,0 +1,31 @@
+# Confidential challenge data: never commit
+data/
+*.mp4
+*.vtt
+*.wav
+*.mp3
+frames/
+
+# Local AI-session instructions (personal, not published)
+CLAUDE.md
+WORKLOG.md
+
+# Secrets
+.env
+.streamlit/secrets.toml
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Downloaded model files (fetched, not committed)
+models/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+
+# Synthetic test fixtures (made-up names only) are allowed
+!tests/fixtures/*.vtt
