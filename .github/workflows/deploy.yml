@@ -27,7 +27,7 @@ jobs:
       - name: Assume the deploy role (OIDC)
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }} # a secret, so the account ID is masked in public logs
           aws-region: ${{ vars.AWS_REGION }}
           mask-aws-account-id: true
 

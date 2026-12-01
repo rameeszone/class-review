@@ -13,8 +13,9 @@ Read this with [PLAN.md](PLAN.md). PLAN.md says **what** to build; this file say
 | AWS region | `ap-south-1` (Mumbai), Route 53 is global |
 | Branch | `main` (protected: PRs with green CI; owner merges) |
 
-AWS account IDs and role ARNs are **never** written in code or docs. Workflows read them from GitHub
-repository variables (`AWS_ROLE_ARN`, `AWS_REGION`).
+AWS account IDs and role ARNs are **never** written in code, docs or logs. Workflows read the role ARN
+from the GitHub repository **secret** `AWS_ROLE_ARN` (secrets are masked in the public Actions logs;
+variables are not) and the region from the repository variable `AWS_REGION`.
 
 ## Principles
 
