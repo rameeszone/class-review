@@ -29,3 +29,10 @@ models/
 
 # Synthetic test fixtures (made-up names only) are allowed
 !tests/fixtures/*.vtt
+
+# OpenTofu: local state and plans (never committed); the lock file IS committed
+infra/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log

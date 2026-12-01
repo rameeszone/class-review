@@ -50,9 +50,10 @@ The code architecture (layers, ports, folder structure) is locked in [ARCHITECTU
   - `ui/`: Streamlit view (thin)
   - `main.py` (Streamlit entry), `config.py` (the only env reader), `bootstrap.py` (composition root)
 - `tests/`: `unit/`, `integration/`, `fixtures/` (synthetic data only)
-- `scripts/`: `calibrate.py`, `leak_check.py`, `fetch_models.sh`, `redeploy.sh` (SSM, used by CI)
+- `scripts/`: `calibrate.py`, `leak_check.py`, `fetch_models.sh`, `redeploy.sh` (SSM, used by CI),
+  `ecr_retag.sh` (moves the `current` / `previous` image tags)
 - `models/` (git-ignored, fetched by `scripts/fetch_models.sh`), `data/` (git-ignored)
-- `deploy/`: `compose.yaml` (app + caddy, used on the server), `Caddyfile`
+- `deploy/`: `compose.yaml` (app + caddy, used on the server), `Caddyfile`, `update.sh` (runs on the server)
 - `infra/`: OpenTofu root (single environment)
 - `.github/workflows/`: `ci.yml`, `deploy.yml`
 - `Dockerfile`, `requirements.txt`, `pyproject.toml`, `.env.example`, `README.md`
@@ -86,8 +87,10 @@ Resources:
 2. Security group: inbound 80 and 443 only. No port 22.
 3. EC2 `t3.large`, Amazon Linux 2023, 40 GB gp3, Elastic IP, tag `Name=class-review-app`.
 4. Instance IAM role: `AmazonSSMManagedInstanceCore`, ECR pull, read the `/class-review/*` SSM parameters.
-5. User-data: install Docker + compose plugin, write `/opt/class-review/` (compose.yaml, Caddyfile),
-   log in to ECR, read the LLM key from SSM into `/opt/class-review/.env`, start the stack.
+5. User-data: install Docker + compose plugin, write `/opt/class-review/` (compose.yaml, Caddyfile,
+   update.sh, deploy.env), start Caddy, then run `update.sh`. `update.sh` (also run by every deploy) reads
+   the LLM key from SSM into `/opt/class-review/.env` (an empty `.env` if the key does not exist yet, so the
+   key can be added later), logs in to ECR, pulls the `current` image and restarts the stack.
 6. ECR repository `class-review` (scan on push; lifecycle: keep the last 10 images).
 7. Route 53 `A` record `class-review.rameesmuhammed.com` → the Elastic IP (zone looked up by name).
 8. GitHub OIDC provider (`token.actions.githubusercontent.com`) and a deploy role trusted **only** for
@@ -114,8 +117,10 @@ On push to `main` (one deploy at a time, via `concurrency`):
 1. Assume the deploy role via OIDC (`permissions: id-token: write`).
 2. Build the image, tag it with the commit SHA, push to ECR.
 3. Keep the currently running image as `previous`, then point `current` at the new SHA.
-4. `scripts/redeploy.sh`: SSM `send-command` → `docker compose pull app && docker compose up -d app`,
-   wait for the command, fail the step if it didn't succeed.
+4. `scripts/redeploy.sh`: SSM `send-command` → `/opt/class-review/update.sh` (refresh `.env`, ECR login,
+   `docker compose pull app`, `up -d`), wait for the command, fail the step if it didn't succeed.
+   Tags are moved with `scripts/ecr_retag.sh` (no image pull/push needed).
+   The account ID is masked in the (public) workflow logs.
 5. Health check `https://class-review.rameesmuhammed.com/_stcore/health` with retries.
 6. If unhealthy: point `current` back at `previous`, redeploy, and fail the job.
 
