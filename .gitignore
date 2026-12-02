@@ -37,3 +37,6 @@ infra/.terraform/
 *.tfplan
 crash.log
 infra/*.log
+
+# Exported AI chat (raw export contains names; only the reviewed .redacted copy is submitted, never committed)
+chat-export*
