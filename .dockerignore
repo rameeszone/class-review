@@ -5,6 +5,7 @@ data
 models
 tests
 scripts
+!scripts/fetch_models.sh
 **/__pycache__
 .pytest_cache
 .ruff_cache

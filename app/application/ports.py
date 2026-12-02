@@ -10,11 +10,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
+from app.domain.metrics import VisualMetrics
 from app.domain.models import Transcript, Vocabulary
 
 __all__ = [
     "ExtractedMedia",
+    "FaceBox",
+    "FaceDetector",
     "Frame",
+    "FrameAnalyser",
     "MediaError",
     "MediaExtractor",
     "TranscriptReader",
@@ -62,3 +66,33 @@ class Workspace(Protocol):
     """Gives each analysis run its own folder, always deleted afterwards (data rule)."""
 
     def run_folder(self) -> AbstractContextManager[Path]: ...
+
+
+# ---------------------------------------------------------------- vision
+
+
+@dataclass(frozen=True)
+class FaceBox:
+    """A detected face; position and size as fractions (0..1) of the image width/height."""
+
+    x: float
+    y: float
+    w: float
+    h: float
+    score: float
+
+    @property
+    def centre(self) -> tuple[float, float]:
+        return self.x + self.w / 2, self.y + self.h / 2
+
+
+class FaceDetector(Protocol):
+    """Finds faces in one image (a BGR pixel array as loaded by the vision adapters)."""
+
+    def detect(self, image: object) -> list[FaceBox]: ...
+
+
+class FrameAnalyser(Protocol):
+    """Turns the sampled frames into visual measurements (criteria 7, 8, 9)."""
+
+    def analyse(self, frames: tuple[Frame, ...]) -> VisualMetrics: ...
