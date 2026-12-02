@@ -10,12 +10,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from app.domain.metrics import AudioMetrics, VisualMetrics
-from app.domain.models import Transcript, Vocabulary
+from app.domain.language import LanguageReport
+from app.domain.metrics import AudioMetrics, TranscriptMetrics, VisualMetrics
+from app.domain.models import AnonymisedTranscript, Transcript, Vocabulary
+from app.domain.rubric import CriterionResult
 
 __all__ = [
     "AudioAnalyser",
+    "CriterionJudge",
     "ExtractedMedia",
+    "LLMClient",
+    "LLMError",
     "FaceBox",
     "FaceDetector",
     "Frame",
@@ -100,6 +105,27 @@ class FrameAnalyser(Protocol):
 
 
 # ---------------------------------------------------------------- audio
+
+
+class LLMError(Exception):
+    """The LLM call failed or returned unusable output. Messages never contain prompt text."""
+
+
+class LLMClient(Protocol):
+    """Provider-neutral: one request, JSON out. Each provider is one adapter implementing this (D15).
+
+    The prompts must contain only anonymised text and numbers (the judge guarantees this).
+    """
+
+    def complete_json(self, system: str, user: str, schema: dict) -> dict: ...
+
+
+class CriterionJudge(Protocol):
+    """Judges the spoken-content criteria (C1 to C5, and the tone half of C6) from the transcript."""
+
+    def judge(
+        self, transcript: AnonymisedTranscript, facts: TranscriptMetrics, language: LanguageReport
+    ) -> tuple[CriterionResult, ...]: ...
 
 
 class AudioAnalyser(Protocol):

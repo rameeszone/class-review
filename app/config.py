@@ -1,10 +1,15 @@
-"""All settings. The only module that reads environment variables (ENGINEERING.md)."""
+"""All settings. The only module that reads environment variables (ENGINEERING.md).
+
+Values come from the environment; locally, a git-ignored `.env` file in the working directory fills in
+anything not set there (real environment variables always win). Secrets are never shown in repr().
+"""
 
 from __future__ import annotations
 
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
+from pathlib import Path
 
 _PREFIX = "CLASS_REVIEW_"
 
@@ -37,14 +42,33 @@ class Settings:
     # stretch this long (seconds) is reported (criterion 11).
     audio_silence_db: float = -45.0
     teacher_silence_min_seconds: float = 180.0
+    # LLM judge (B9, D15): provider name (see app/bootstrap.py), model, effort, output limit, API key.
+    llm_provider: str = "anthropic"
+    llm_model: str = "claude-opus-5-5"
+    llm_effort: str = "high"
+    llm_max_tokens: int = 16000
+    llm_api_key: str = field(default="", repr=False)
 
     @classmethod
-    def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
+    def from_env(cls, env: Mapping[str, str] | None = None, dotenv: Path | None = Path(".env")) -> Settings:
         """Read CLASS_REVIEW_<FIELD_NAME_UPPERCASE> for each field; missing ones keep their default."""
-        env = os.environ if env is None else env
+        merged = {**_read_dotenv(dotenv), **(os.environ if env is None else env)}
         values = {}
         for f in fields(cls):
-            raw = env.get(f"{_PREFIX}{f.name.upper()}")
+            raw = merged.get(f"{_PREFIX}{f.name.upper()}")
             if raw is not None:
                 values[f.name] = type(f.default)(raw)
         return cls(**values)
+
+
+def _read_dotenv(path: Path | None) -> dict[str, str]:
+    """Minimal KEY=VALUE reader for a local .env (comments and blank lines ignored)."""
+    if path is None or not path.is_file():
+        return {}
+    values = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            key, _, value = line.partition("=")
+            values[key.strip()] = value.strip().strip('"').strip("'")
+    return values

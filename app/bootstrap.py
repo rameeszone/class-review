@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from app.adapters.audio.audio_analyser import NumpyAudioAnalyser
+from app.adapters.llm.judge import LlmCriterionJudge
 from app.adapters.media.ffmpeg_extractor import FfmpegMediaExtractor
 from app.adapters.text.wordfreq_vocabulary import WordfreqVocabulary
 from app.adapters.transcript.vtt_reader import VttTranscriptReader
@@ -13,7 +15,9 @@ from app.adapters.vision.yunet_face_detector import YuNetFaceDetector
 from app.adapters.workspace import TempWorkspace
 from app.application.ports import (
     AudioAnalyser,
+    CriterionJudge,
     FrameAnalyser,
+    LLMClient,
     MediaExtractor,
     TranscriptReader,
     Vocabulary,
@@ -55,6 +59,37 @@ def build_frame_analyser(settings: Settings) -> FrameAnalyser:
 
 def build_audio_analyser(settings: Settings) -> AudioAnalyser:
     return NumpyAudioAnalyser(silence_db=settings.audio_silence_db)
+
+
+def _anthropic_client(settings: Settings) -> LLMClient:
+    from app.adapters.llm.anthropic_client import AnthropicJsonClient  # imported only when used
+
+    return AnthropicJsonClient(settings.llm_api_key, settings.llm_model, settings.llm_effort,
+                               settings.llm_max_tokens)
+
+
+# Adding a provider (D15): write one adapter with `complete_json(system, user, schema) -> dict`,
+# register it here, and set CLASS_REVIEW_LLM_PROVIDER / _LLM_MODEL. Nothing else changes.
+LLM_PROVIDERS: dict[str, Callable[[Settings], LLMClient]] = {
+    "anthropic": _anthropic_client,
+}
+
+
+def build_llm_client(settings: Settings) -> LLMClient | None:
+    """None when no API key is configured: the LLM criteria then become "not assessable"."""
+    if not settings.llm_api_key:
+        return None
+    try:
+        factory = LLM_PROVIDERS[settings.llm_provider]
+    except KeyError:
+        known = sorted(LLM_PROVIDERS)
+        raise ValueError(f"unknown LLM provider {settings.llm_provider!r}; known: {known}") from None
+    return factory(settings)
+
+
+def build_criterion_judge(settings: Settings) -> CriterionJudge | None:
+    client = build_llm_client(settings)
+    return LlmCriterionJudge(client) if client is not None else None
 
 
 def build_workspace(settings: Settings) -> TempWorkspace:
