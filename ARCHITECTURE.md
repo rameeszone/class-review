@@ -65,8 +65,10 @@ Shown as a nested list (easier with a screen reader than a drawn tree).
       background similarity); uses a `FaceDetector`
     - `audio/audio_analyser.py`: WAV + teacher segments -> `AudioMetrics`
     - `text/wordfreq_vocabulary.py`: `Vocabulary` backed by wordfreq + chess terms
-    - `llm/client.py`: one provider client behind the `LLMClient` port (provider chosen in config)
-    - `llm/judge.py`: `CriterionJudge` via the LLM: builds prompts, validates the JSON reply
+    - `llm/anthropic_client.py`: the only provider-specific LLM file (Claude, D15); other providers are
+      one more file each, registered in `bootstrap.LLM_PROVIDERS` and chosen by a setting
+    - `llm/judge.py`: `CriterionJudge` via any `LLMClient` (provider-neutral): builds prompts, validates
+      the JSON reply, verifies every quote against the transcript (`domain/evidence.py`)
     - `llm/prompts/`: prompt templates (plain text files)
     - `workspace.py`: per-run temp folder, always deleted at the end
   - `ui/streamlit_view.py`: renders upload, progress and the result (headings, text, tables; no
@@ -94,7 +96,7 @@ Each port is small and has one job (Interface Segregation). The use case depends
 | `FaceDetector` | image -> face boxes with confidence | YuNet |
 | `FrameAnalyser` | frames -> `VisualMetrics` | OpenCV (uses `FaceDetector`) |
 | `AudioAnalyser` | audio + teacher segments -> `AudioMetrics` | numpy |
-| `LLMClient` | system + user prompt -> JSON text | one provider SDK |
+| `LLMClient` | system + user prompt + JSON schema -> parsed JSON | one adapter per provider (Claude today) |
 | `CriterionJudge` | `AnonymisedTranscript` + metrics + rubric -> `CriterionResult`s | LLM judge |
 | `Workspace` | creates and always deletes a per-run temp folder | temp folder |
 | `ProgressReporter` | step name + fraction done | Streamlit progress bar / console |
