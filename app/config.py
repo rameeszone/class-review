@@ -21,6 +21,14 @@ class Settings:
     # (B4): English classes 0.988 to 0.996, code-switched class 0.964, Malayalam demo 0.826.
     language_high: float = 0.975
     language_low: float = 0.90
+    # Media extraction (B5): one frame every N seconds, scaled to this width (validated in step 1).
+    frame_interval_seconds: float = 30.0
+    frame_width: int = 640
+    ffmpeg_timeout_seconds: int = 1800
+    # Per-run temp folders (data rule): base folder ("" = system temp), and the age after which a
+    # folder left behind by a crash is deleted.
+    workspace_dir: str = ""
+    workspace_max_age_hours: float = 6.0
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:

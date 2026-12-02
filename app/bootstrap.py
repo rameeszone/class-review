@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+from app.adapters.media.ffmpeg_extractor import FfmpegMediaExtractor
 from app.adapters.text.wordfreq_vocabulary import WordfreqVocabulary
 from app.adapters.transcript.vtt_reader import VttTranscriptReader
-from app.application.ports import TranscriptReader, Vocabulary
+from app.adapters.workspace import TempWorkspace
+from app.application.ports import MediaExtractor, TranscriptReader, Vocabulary
 from app.config import Settings
 from app.domain.language import LanguageThresholds
 
@@ -25,3 +29,16 @@ def build_english_lexicon(settings: Settings) -> Vocabulary:
 
 def build_language_thresholds(settings: Settings) -> LanguageThresholds:
     return LanguageThresholds(high=settings.language_high, low=settings.language_low)
+
+
+def build_media_extractor(settings: Settings) -> MediaExtractor:
+    return FfmpegMediaExtractor(
+        frame_interval=settings.frame_interval_seconds,
+        frame_width=settings.frame_width,
+        timeout_seconds=settings.ffmpeg_timeout_seconds,
+    )
+
+
+def build_workspace(settings: Settings) -> TempWorkspace:
+    """Returns the concrete type: callers also need sweep_stale() at start-up."""
+    return TempWorkspace(Path(settings.workspace_dir) if settings.workspace_dir else None)
