@@ -110,3 +110,15 @@ def test_sound_and_connection():
 def test_talk_balance_is_information_only():
     r = talk_balance(_transcript())
     assert r.status is CriterionStatus.INFO and r.score is None and "60%" in r.observations[0].text
+
+
+def test_energy_combines_measured_voice_and_llm_tone():
+    from app.domain.criteria.audio import combine_energy
+    from app.domain.rubric import Observation, assessed, not_assessable
+
+    measured = assessed("C6", 2, Observation("quiet voice"))
+    tone = assessed("C6", 5, Observation("warm and encouraging"))
+    both = combine_energy(measured, tone)
+    assert both.score == 4 and [o.text for o in both.observations] == ["warm and encouraging", "quiet voice"]
+    assert combine_energy(measured, None).score == 2
+    assert combine_energy(measured, not_assessable("C6", "no transcript")).score == 2

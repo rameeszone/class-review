@@ -32,3 +32,16 @@ def voice_energy(m: AudioMetrics | None, t: AudioThresholds = AudioThresholds())
         obs.append(Observation(f"Little loudness variation within sentences "
                                f"({m.teacher_variation_db:.1f} dB): the delivery may sound flat."))
     return assessed("C6", score, *obs)
+
+
+def combine_energy(measured: CriterionResult, tone: CriterionResult | None) -> CriterionResult:
+    """C6 = the measured voice energy and the LLM's reading of the tone, averaged when both exist."""
+    parts = [r for r in (tone, measured) if r is not None and r.score is not None]
+    if not parts:
+        return measured
+    if len(parts) == 1:
+        return parts[0]
+    score = int(sum(r.score for r in parts) / len(parts) + 0.5)  # round half up
+    observations = tuple(o for r in parts for o in r.observations)
+    return assessed("C6", score, *observations, reason="Average of the tone in the transcript and the "
+                    "measured voice energy.")
