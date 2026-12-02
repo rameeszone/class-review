@@ -10,10 +10,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from app.domain.metrics import VisualMetrics
+from app.domain.metrics import AudioMetrics, VisualMetrics
 from app.domain.models import Transcript, Vocabulary
 
 __all__ = [
+    "AudioAnalyser",
     "ExtractedMedia",
     "FaceBox",
     "FaceDetector",
@@ -96,3 +97,15 @@ class FrameAnalyser(Protocol):
     """Turns the sampled frames into visual measurements (criteria 7, 8, 9)."""
 
     def analyse(self, frames: tuple[Frame, ...]) -> VisualMetrics: ...
+
+
+# ---------------------------------------------------------------- audio
+
+
+class AudioAnalyser(Protocol):
+    """Loudness and silence from the 16 kHz mono WAV (criterion 6, and context for 11/12).
+
+    teacher_spans: (start, end) seconds of the teacher's speech, from the transcript; empty when unknown.
+    """
+
+    def analyse(self, audio_path: Path, teacher_spans: tuple[tuple[float, float], ...]) -> AudioMetrics: ...

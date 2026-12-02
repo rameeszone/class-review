@@ -33,6 +33,10 @@ class Settings:
     # (colour-histogram numbers only, built by scripts/build_background_reference.py).
     yunet_model_path: str = "models/face_detection_yunet_2023mar.onnx"
     background_reference_path: str = "app/adapters/vision/background_reference.json"
+    # Audio and transcript signals (B7): a second quieter than this counts as silence; a teacher-silent
+    # stretch this long (seconds) is reported (criterion 11).
+    audio_silence_db: float = -45.0
+    teacher_silence_min_seconds: float = 180.0
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
