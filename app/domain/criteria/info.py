@@ -12,6 +12,9 @@ from app.domain.rubric import CriterionResult, Observation, information, not_ass
 def talk_balance(m: TranscriptMetrics) -> CriterionResult:
     if m.total_words == 0:
         return not_assessable("C10", "The transcript is empty.")
+    if m.teacher_words == 0 and m.students_speaking == 0:
+        return not_assessable("C10", "Speakers are unknown (no .vtt transcript uploaded), so the talk "
+                                     "share cannot be measured.")
     return information(
         "C10",
         Observation(f"The teacher spoke {m.teacher_talk_share:.0%} of the words; students "

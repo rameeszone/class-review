@@ -21,6 +21,7 @@ from app.application.ports import (
     FrameAnalyser,
     LLMClient,
     MediaExtractor,
+    Transcriber,
     TranscriptReader,
     Vocabulary,
 )
@@ -35,6 +36,11 @@ def build_transcript_reader() -> TranscriptReader:
 def build_vocabulary(settings: Settings) -> Vocabulary:
     """Common words, for the anonymiser (D5): strict, so rare words and names are masked."""
     return WordfreqVocabulary(min_zipf=settings.vocab_min_zipf)
+
+
+def build_strict_vocabulary(settings: Settings) -> Vocabulary:
+    """Very common words only, for capitalised words in a name position (D5 hardening, B12)."""
+    return WordfreqVocabulary(min_zipf=settings.vocab_name_position_min_zipf)
 
 
 def build_english_lexicon(settings: Settings) -> Vocabulary:
@@ -108,13 +114,24 @@ def build_assess_recording(
         extractor=build_media_extractor(settings),
         transcript_reader=build_transcript_reader(),
         vocabulary=build_vocabulary(settings),
+        strict_vocabulary=build_strict_vocabulary(settings),
         lexicon=build_english_lexicon(settings),
         language_thresholds=build_language_thresholds(settings),
         frame_analyser=build_frame_analyser(settings),
         audio_analyser=build_audio_analyser(settings),
         judge=judge if judge is not None else (build_criterion_judge(settings) if use_llm else None),
         teacher_silence_min_seconds=settings.teacher_silence_min_seconds,
+        transcriber=build_transcriber(settings),
     )
+
+
+def build_transcriber(settings: Settings) -> Transcriber | None:
+    """Local speech recognition (D7); None when switched off (no .vtt -> content not assessable)."""
+    if not settings.whisper_model:
+        return None
+    from app.adapters.transcript.whisper_transcriber import WhisperTranscriber  # heavy, only when used
+
+    return WhisperTranscriber(settings.whisper_model, settings.whisper_threads)
 
 
 def build_link_downloader(settings: Settings) -> LinkDownloader:

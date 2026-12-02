@@ -97,3 +97,14 @@ def test_non_english_transcript_is_not_sent():
     client = FakeClient({"criteria": []})
     results = LlmCriterionJudge(client).judge(*_inputs(LanguageBand.LOW))
     assert client.calls == [] and all(r.status is CriterionStatus.NOT_ASSESSABLE for r in results)
+
+
+def test_prompt_explains_unknown_speakers_for_local_transcripts():
+    raw = Transcript((Segment(5, 9, None, "Hello everyone, today we learn the fork."),), TranscriptSource.ASR)
+    anon = anonymise(raw, {}, FakeVocabulary())
+    language = LanguageReport(1.0, 7, LanguageBand.HIGH, (), LanguageThresholds(0.975, 0.9))
+    client = FakeClient({"criteria": []})
+    LlmCriterionJudge(client).judge(anon, compute_transcript_metrics(anon, 600), language)
+    user = client.calls[0][1]
+    assert "WITHOUT speaker names" in user and "[0:05] Unknown: Hello everyone" in user
+    assert "students the teacher addressed" not in user

@@ -69,7 +69,7 @@ class FakeAudio:
 
     def analyse(self, audio_path, teacher_spans):
         self.spans = teacher_spans
-        return AudioMetrics(2700, 0.2, None, -22.0, 5.0, 900, True)
+        return AudioMetrics(2700, 0.2, None, -22.0, 5.0, 900, bool(teacher_spans))
 
 
 class FakeJudge:
@@ -151,3 +151,31 @@ def test_audio_only_recording():
     c7 = report.assessment.criteria[6]
     assert c7.status is CriterionStatus.NOT_ASSESSABLE and "no usable video" in c7.reason
     assert "no video stream" in report.problems
+
+
+class FakeTranscriber:
+    """Local transcription stand-in: no speaker names (D18)."""
+
+    def transcribe(self, audio_path):
+        return Transcript((
+            Segment(10, 14, None, "Good evening everyone, how was your day?"),
+            Segment(15, 17, None, "It was good, we played chess today"),
+            Segment(2600, 2605, None, "For homework, solve the five puzzles. Bye everyone!"),
+        ), TranscriptSource.ASR)
+
+
+def test_without_vtt_the_audio_is_transcribed_locally():
+    judge = FakeJudge()
+    pipeline, _ = _pipeline(judge=judge, transcriber=FakeTranscriber())
+    report = pipeline.run(AssessmentRequest(Path("v.mp4"), None))
+    status = {r.criterion: r for r in report.assessment.criteria}
+    assert report.facts.transcript_source is TranscriptSource.ASR
+    assert judge.seen is not None and all(s.role.label == "Unknown" for s in judge.seen.segments)
+    assert status["C1"].status is CriterionStatus.ASSESSED
+    assert status["C10"].status is CriterionStatus.NOT_ASSESSABLE
+    assert "Speakers are unknown" in status["C10"].reason
+    assert status["C11"].status is CriterionStatus.NOT_ASSESSABLE
+    assert report.assessment.confidence.value in ("Medium", "Low")
+    assert any("transcribed on this server" in p for p in report.problems)
+    c6 = status["C6"]
+    assert any("teacher not separated" in o.text for o in c6.observations)  # whole-recording loudness

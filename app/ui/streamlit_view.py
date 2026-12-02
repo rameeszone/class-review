@@ -102,8 +102,9 @@ def render_page(
     else:
         link = st.text_input("Link to the recording (https://, a direct download or a Google Drive share "
                              "link set to 'Anyone with the link')", key=f"link-{run_id}")
-    vtt = st.file_uploader("Zoom transcript (.vtt), optional but recommended: without it the spoken-"
-                           "content criteria cannot be assessed", type=["vtt"], key=f"vtt-{run_id}")
+    vtt = st.file_uploader("Zoom transcript (.vtt), optional but recommended: without it the audio is "
+                           "transcribed on this server, which takes a few minutes, is less accurate and "
+                           "has no speaker names", type=["vtt"], key=f"vtt-{run_id}")
 
     st.header("2. Run the assessment")
     if st.button("Assess the recording", type="primary"):

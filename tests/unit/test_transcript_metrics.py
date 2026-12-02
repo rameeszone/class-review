@@ -61,3 +61,12 @@ def test_sound_problems_are_found_and_routine_checks_counted_apart():
 def test_empty_transcript():
     m = _metrics([])
     assert m.total_words == 0 and m.teacher_talk_share == 0.0 and m.teacher_last_spoke is None
+
+
+def test_unknown_speakers_count_only_hearing_problems():
+    t = Transcript((
+        Segment(0, 2, None, "I can't see people who have their cameras off."),
+        Segment(3, 5, None, "So I cannot hear properly."),
+    ), TranscriptSource.ASR)
+    m = compute_transcript_metrics(anonymise(t, {}, AllCommon()))
+    assert [e.timestamp for e in m.sound_problems] == [3]
