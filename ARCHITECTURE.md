@@ -58,6 +58,7 @@ Shown as a nested list (easier with a screen reader than a drawn tree).
     - `calibrate.py`: runs the use case over labelled samples; returns numbers only
   - `adapters/`
     - `media/ffmpeg_extractor.py`: video -> 16 kHz mono WAV + one frame per N seconds
+    - `media/link_downloader.py`: recording from an https link (public addresses only, size limit)
     - `transcript/vtt_reader.py`: Zoom VTT -> `Transcript`
     - `transcript/whisper_transcriber.py`: audio -> `Transcript` (D7)
     - `vision/yunet_face_detector.py`: image -> face boxes
