@@ -8,6 +8,7 @@ from pathlib import Path
 from app.adapters.audio.audio_analyser import NumpyAudioAnalyser
 from app.adapters.llm.judge import LlmCriterionJudge
 from app.adapters.media.ffmpeg_extractor import FfmpegMediaExtractor
+from app.adapters.media.link_downloader import LinkDownloader
 from app.adapters.text.wordfreq_vocabulary import WordfreqVocabulary
 from app.adapters.transcript.vtt_reader import VttTranscriptReader
 from app.adapters.vision.frame_analyser import OpenCvFrameAnalyser, load_reference
@@ -109,6 +110,10 @@ def build_assess_recording(settings: Settings, use_llm: bool = True) -> AssessRe
         judge=build_criterion_judge(settings) if use_llm else None,
         teacher_silence_min_seconds=settings.teacher_silence_min_seconds,
     )
+
+
+def build_link_downloader(settings: Settings) -> LinkDownloader:
+    return LinkDownloader(max_bytes=settings.link_max_mb * 1024 * 1024)
 
 
 def build_workspace(settings: Settings) -> TempWorkspace:

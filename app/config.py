@@ -34,6 +34,8 @@ class Settings:
     # folder left behind by a crash is deleted.
     workspace_dir: str = ""
     workspace_max_age_hours: float = 6.0
+    # Recording from a link (B13): size limit, same as the upload limit (D11).
+    link_max_mb: int = 500
     # Vision (B6): YuNet model (fetched by scripts/fetch_models.sh) and the background reference
     # (colour-histogram numbers only, built by scripts/build_background_reference.py).
     yunet_model_path: str = "models/face_detection_yunet_2023mar.onnx"
