@@ -27,6 +27,7 @@ __all__ = [
     "FrameAnalyser",
     "MediaError",
     "MediaExtractor",
+    "Transcriber",
     "TranscriptReader",
     "Vocabulary",
     "Workspace",
@@ -37,6 +38,12 @@ class TranscriptReader(Protocol):
     """Reads an uploaded transcript file into a raw Transcript."""
 
     def read(self, path: Path) -> Transcript: ...
+
+
+class Transcriber(Protocol):
+    """Transcribes the 16 kHz mono WAV locally (D7) into a Transcript without speaker names."""
+
+    def transcribe(self, audio_path: Path) -> Transcript: ...
 
 
 # ---------------------------------------------------------------- media

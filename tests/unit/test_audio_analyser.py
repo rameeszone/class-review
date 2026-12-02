@@ -60,3 +60,11 @@ def test_rejects_non_mono_16bit(tmp_path):
         w.writeframes(b"\x00" * 400)
     with pytest.raises(ValueError):
         NumpyAudioAnalyser().analyse(path, ())
+
+
+def test_whisper_adapter_reads_the_wav_as_float_samples(tmp_path):
+    from app.adapters.transcript.whisper_transcriber import load_wav
+
+    samples = load_wav(_wav(tmp_path / "w.wav", [(1, 0.5)]))
+    assert samples.dtype == np.float32 and samples.shape == (16000,)
+    assert abs(float(samples.max()) - 0.5) < 0.01

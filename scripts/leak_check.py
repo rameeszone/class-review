@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.bootstrap import build_transcript_reader, build_vocabulary  # noqa: E402
+from app.bootstrap import build_strict_vocabulary, build_transcript_reader, build_vocabulary  # noqa: E402
 from app.config import Settings  # noqa: E402
 from app.domain.anonymise import NAME_MASK, _label_name_parts, anonymise, name_key  # noqa: E402
 from app.domain.teacher import assign_roles  # noqa: E402
@@ -30,7 +30,9 @@ def _file_id(path: Path) -> str:
 
 
 def main(data_dir: Path) -> int:
-    reader, vocabulary = build_transcript_reader(), build_vocabulary(Settings.from_env())
+    settings = Settings.from_env()
+    reader, vocabulary = build_transcript_reader(), build_vocabulary(settings)
+    strict = build_strict_vocabulary(settings)
     total = 0
     print(f"{'file':26s} {'segments':>8s} {'speakers':>8s} {'name parts':>10s} {'leaks':>6s} "
           f"{'lower':>6s} {'[NAME]':>7s}")
@@ -39,7 +41,7 @@ def main(data_dir: Path) -> int:
         roles = assign_roles(transcript)
         keys = {name_key(p) for label in roles for p in _label_name_parts(label)}
         keys = {k for k in keys if len(k) >= 3}
-        anon = anonymise(transcript, roles, vocabulary)
+        anon = anonymise(transcript, roles, vocabulary, strict)
         leaks = lower = masks = 0
         for seg in anon.segments:
             masks += seg.text.count(NAME_MASK)

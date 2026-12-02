@@ -18,6 +18,9 @@ _PREFIX = "CLASS_REVIEW_"
 class Settings:
     # Anonymiser (D5): minimum wordfreq Zipf frequency for a capitalised word to be kept.
     vocab_min_zipf: float = 3.5
+    # ... and where a capitalised word is most likely a name (mid-sentence, or "Name, ..." at the start),
+    # it is kept only if very common (B12: a child's name, misheard as a common word, slipped through).
+    vocab_name_position_min_zipf: float = 5.0
     # Language check (D6): a word counts as English at this Zipf frequency or above. Measured in B4:
     # Zoom's ASR writes Malayalam as *real* English words, so a loose cut-off (1.0) cannot tell them apart
     # (Malayalam demo 0.915 vs English 0.99+); at 3.5 the gap is clear.
@@ -36,6 +39,10 @@ class Settings:
     workspace_max_age_hours: float = 6.0
     # Recording from a link (B13): size limit, same as the upload limit (D11).
     link_max_mb: int = 500
+    # Local transcription when no .vtt is uploaded (B12, D7/D18): a faster-whisper model name or a local
+    # model folder ("" turns local transcription off); CPU threads (0 = all).
+    whisper_model: str = "models/whisper-base"
+    whisper_threads: int = 2  # = the server's vCPUs; 0 (auto) oversubscribes in a CPU-limited container
     # Vision (B6): YuNet model (fetched by scripts/fetch_models.sh) and the background reference
     # (colour-histogram numbers only, built by scripts/build_background_reference.py).
     yunet_model_path: str = "models/face_detection_yunet_2023mar.onnx"
