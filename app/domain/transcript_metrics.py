@@ -24,6 +24,13 @@ _SOUND_CHECK = re.compile(
     r"|\bis my (?:voice|screen|audio) (?:clear|visible|audible)\b",
     re.IGNORECASE,
 )
+# For the teacher's own lines only hearing/connection counts: "I can't see you" is about a student's
+# camera, not about the class's sound (found on the samples in B8).
+_TEACHER_SOUND_PROBLEM = re.compile(
+    r"\bhear\b|\baudible\b|\b(?:voice|audio|sound|net|network|internet) (?:is |was )?"
+    r"(?:breaking|cutting|lagging|stuck|frozen|freezing|not)\b|\blagging\b|\becho\b|\bdisconnected\b",
+    re.IGNORECASE,
+)
 _STUDENT_ROLE = re.compile(r"\bS(\d+)\b")
 
 
@@ -56,7 +63,9 @@ def compute_transcript_metrics(
     for seg in segments:
         if seg.role.kind is RoleKind.TEACHER and _SOUND_CHECK.search(seg.text):
             checks += 1
-        elif _SOUND_PROBLEM.search(seg.text):
+        elif _SOUND_PROBLEM.search(seg.text) and (
+            seg.role.kind is not RoleKind.TEACHER or _TEACHER_SOUND_PROBLEM.search(seg.text)
+        ):
             problems.append(TranscriptEvent(seg.start, seg.role.label, seg.text))
 
     minutes = duration / 60 if duration else 0.0

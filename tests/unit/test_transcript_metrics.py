@@ -52,6 +52,7 @@ def test_sound_problems_are_found_and_routine_checks_counted_apart():
         (7, 9, MEERA, "My screen is frozen"),
         (10, 12, TEACH, "I can't hear you properly, okay?"),
         (13, 15, KIAAN, "I can see the board"),
+        (16, 18, TEACH, "Kiaan, I can't see you, turn on your camera?"),  # a student's camera: not sound
     ])
     assert m.teacher_sound_checks == 1
     assert [(e.timestamp, e.role) for e in m.sound_problems] == [(4, "S1"), (7, "S2"), (10, "Teacher")]
