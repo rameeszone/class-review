@@ -43,7 +43,17 @@ def result_line(report: AssessmentReport) -> str:
     a = report.assessment
     if a.rating is None:
         return "Rating: not possible (nothing could be assessed)"
+    if a.gated:
+        return f"Rating: {a.rating.value} (serious technical problems; teaching score {a.score:.1f} of 5)"
     return f"Rating: {a.rating.value} (score {a.score:.1f} of 5)"
+
+
+def gate_explanation(report: AssessmentReport) -> str | None:
+    a = report.assessment
+    if not a.gated:
+        return None
+    return ("Rated Poor because of serious technical problems: " + "; ".join(a.technical_problems) + ". "
+            "Classes with known quality issues are treated as failing whatever the teaching score.")
 
 
 def criteria_rows(report: AssessmentReport) -> list[dict[str, str]]:
@@ -152,6 +162,9 @@ def _render_report(report: AssessmentReport) -> None:
     a, f = report.assessment, report.facts
     st.header("3. Result")
     st.subheader(result_line(report))
+    explanation = gate_explanation(report)
+    if explanation:
+        st.write(explanation)
     st.write(f"Confidence: {a.confidence.value}.")
     if a.confidence_reasons:
         st.markdown("\n".join(f"- {r}" for r in a.confidence_reasons))

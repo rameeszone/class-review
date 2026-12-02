@@ -122,3 +122,13 @@ def test_energy_combines_measured_voice_and_llm_tone():
     assert both.score == 4 and [o.text for o in both.observations] == ["warm and encouraging", "quiet voice"]
     assert combine_energy(measured, None).score == 2
     assert combine_energy(measured, not_assessable("C6", "no transcript")).score == 2
+
+
+def test_scores_are_plain_ints_even_from_numpy_measurements():
+    import json
+
+    import numpy as np
+
+    r = voice_energy(_audio(db=np.float64(-26.4), var=np.float64(5.0)))
+    assert type(r.score) is int
+    json.dumps({"score": r.score})  # must not raise
