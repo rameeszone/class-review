@@ -52,7 +52,7 @@ def test_brightness_and_background_similarity(tmp_path):
     reference = background_histogram(image, TOP_RIGHT)  # the same background -> similarity ~1
     m = OpenCvFrameAnalyser(ScriptedDetector([[TOP_RIGHT]] * 12), reference).analyse(frames)
     assert m.face_brightness_median > 200  # white patch
-    assert m.background_similarity_median > 0.99
+    assert m.background_similarity > 0.99
 
 
 def test_background_histogram_sums_to_one(tmp_path):

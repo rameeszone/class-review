@@ -29,7 +29,7 @@ class VisualMetrics:
     face_visible_ratio: float
     longest_absence: Absence | None
     face_brightness_median: float | None
-    background_similarity_median: float | None
+    background_similarity: float | None  # whole-recording background vs reference, -1..1
     observations: tuple[FrameObservation, ...]
 
 
@@ -39,12 +39,15 @@ MIN_FACE_FRAMES = 10  # fewer frames with the teacher's face -> brightness/backg
 def summarise_visual(
     observations: tuple[FrameObservation, ...],
     teacher_tile_found: bool,
+    background_similarity: float | None = None,
     min_face_frames: int = MIN_FACE_FRAMES,
 ) -> VisualMetrics:
     """Aggregate per-frame observations (criteria 7, 8, 9).
 
-    Brightness and background are medians over the frames showing the teacher's face; with fewer than
-    `min_face_frames` such frames they are None (too few to judge), not a noisy number.
+    Brightness is the median over the frames showing the teacher's face. The background similarity is
+    computed by the analyser on the averaged background histogram (steadier than a median of noisy
+    per-frame scores: measured in B6). With fewer than `min_face_frames` face frames both are None
+    (too few to judge), not a noisy number.
     """
     n = len(observations)
     gaps = [b.timestamp - a.timestamp for a, b in zip(observations, observations[1:], strict=False)]
@@ -63,15 +66,12 @@ def summarise_visual(
         run_frames = 0
 
     brightness = [o.face_brightness for o in observations if o.face_brightness is not None]
-    similarity = [o.background_similarity for o in observations if o.background_similarity is not None]
     return VisualMetrics(
         frames=n,
         teacher_tile_found=teacher_tile_found,
         face_visible_ratio=sum(o.teacher_face for o in observations) / n if n else 0.0,
         longest_absence=longest,
         face_brightness_median=statistics.median(brightness) if len(brightness) >= min_face_frames else None,
-        background_similarity_median=(
-            statistics.median(similarity) if len(similarity) >= min_face_frames else None
-        ),
+        background_similarity=background_similarity if len(brightness) >= min_face_frames else None,
         observations=observations,
     )

@@ -25,11 +25,12 @@ def test_no_absence_when_face_always_visible():
     assert summarise_visual(_obs("FFFF"), teacher_tile_found=True, min_face_frames=1).longest_absence is None
 
 
-def test_medians_need_enough_face_frames():
-    few = summarise_visual(_obs("FFF......."), teacher_tile_found=True, min_face_frames=10)
-    assert few.face_brightness_median is None and few.background_similarity_median is None
-    many = summarise_visual(_obs("F" * 12, brightness=80, similarity=0.6), teacher_tile_found=True)
-    assert many.face_brightness_median == 80 and many.background_similarity_median == 0.6
+def test_brightness_and_background_need_enough_face_frames():
+    few = summarise_visual(_obs("FFF......."), teacher_tile_found=True, background_similarity=0.9,
+                           min_face_frames=10)
+    assert few.face_brightness_median is None and few.background_similarity is None
+    many = summarise_visual(_obs("F" * 12, brightness=80), teacher_tile_found=True, background_similarity=0.6)
+    assert many.face_brightness_median == 80 and many.background_similarity == 0.6
 
 
 def test_no_frames():

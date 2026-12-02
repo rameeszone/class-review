@@ -39,7 +39,7 @@ def main(data_dir: Path) -> None:
             took = time.perf_counter() - start
         absence = (f"{m.longest_absence.seconds / 60:4.1f}m @{_mmss(m.longest_absence.start)}"
                    if m.longest_absence else "-")
-        b, s = m.face_brightness_median, m.background_similarity_median
+        b, s = m.face_brightness_median, m.background_similarity
         bright = f"{b:6.1f}" if b is not None else "     -"
         bg = f"{s:6.2f}" if s is not None else "     -"
         print(f"{_file_id(path):24s} {m.frames:6d} {'yes' if m.teacher_tile_found else 'no':>4s} "

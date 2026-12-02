@@ -80,21 +80,32 @@ class OpenCvFrameAnalyser:
             detections.append((frame, image, self._detector.detect(image) if image is not None else []))
 
         tile = find_teacher_tile([faces for _, _, faces in detections])
-        observations = tuple(self._observe(frame, image, faces, tile) for frame, image, faces in detections)
-        return summarise_visual(observations, teacher_tile_found=tile is not None)
+        observations, histograms = [], []
+        for frame, image, faces in detections:
+            observation, histogram = self._observe(frame, image, faces, tile)
+            observations.append(observation)
+            if histogram is not None:
+                histograms.append(histogram)
+
+        overall = None
+        if self._reference is not None and histograms:
+            mean = np.mean(histograms, axis=0).astype(np.float32)
+            overall = float(cv2.compareHist(mean, self._reference, cv2.HISTCMP_CORREL))
+        return summarise_visual(tuple(observations), teacher_tile_found=tile is not None,
+                                background_similarity=overall)
 
     def _observe(self, frame: Frame, image: np.ndarray | None, faces: list[FaceBox],
-                 tile: tuple[float, float] | None) -> FrameObservation:
+                 tile: tuple[float, float] | None) -> tuple[FrameObservation, np.ndarray | None]:
         face = teacher_face(faces, tile)
         if face is None or image is None:
-            return FrameObservation(timestamp=frame.timestamp, teacher_face=False)
+            return FrameObservation(timestamp=frame.timestamp, teacher_face=False), None
 
         H, W = image.shape[:2]
         x0, y0 = max(0, int(face.x * W)), max(0, int(face.y * H))
         crop = image[y0:y0 + max(1, int(face.h * H)), x0:x0 + max(1, int(face.w * W))]
         brightness = float(cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY).mean()) if crop.size else None
+        histogram = background_histogram(image, face)
         similarity = None
         if self._reference is not None:
-            similarity = float(cv2.compareHist(background_histogram(image, face), self._reference,
-                                               cv2.HISTCMP_CORREL))
-        return FrameObservation(frame.timestamp, True, brightness, similarity)
+            similarity = float(cv2.compareHist(histogram, self._reference, cv2.HISTCMP_CORREL))
+        return FrameObservation(frame.timestamp, True, brightness, similarity), histogram
