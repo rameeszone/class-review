@@ -3,7 +3,9 @@
 - ffprobe: duration and which streams exist.
 - Audio: 16 kHz mono WAV (what the audio analysis and Whisper expect).
 - Frames: one every `frame_interval` seconds, scaled to `frame_width` px, decoding keyframes only for
-  speed (a timestamp is accurate to the keyframe gap, a few seconds in Zoom recordings).
+  speed (a timestamp is accurate to the keyframe gap, a few seconds in Zoom recordings). Saved as PNG:
+  JPEG colours differ between FFmpeg versions (measured: 9.0 on Windows vs 7.1 in the Docker image),
+  which shifted the background colour histogram; PNG frames are identical on both.
 A missing or broken audio/video stream is reported in `problems`, not raised: the affected criteria
 become "not assessable". Error messages never include file paths (uploaded names may contain names).
 """
@@ -55,8 +57,8 @@ class FfmpegMediaExtractor:
             vf = f"fps=1/{self._interval}:round=down:eof_action=pass,scale={self._width}:-2"
             ok = self._run([self._ffmpeg, "-nostdin", "-v", "error", "-y", "-skip_frame", "nokey",
                             "-i", str(video_path), "-vf", vf,
-                            "-fps_mode", "vfr", "-q:v", "4", str(frame_dir / "%05d.jpg")])
-            files = sorted(frame_dir.glob("*.jpg"))
+                            "-fps_mode", "vfr", str(frame_dir / "%05d.png")])
+            files = sorted(frame_dir.glob("*.png"))
             frames = tuple(Frame(timestamp=i * self._interval, path=p) for i, p in enumerate(files))
             if not ok or not frames:
                 problems.append("frame extraction failed")

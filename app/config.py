@@ -29,6 +29,10 @@ class Settings:
     # folder left behind by a crash is deleted.
     workspace_dir: str = ""
     workspace_max_age_hours: float = 6.0
+    # Vision (B6): YuNet model (fetched by scripts/fetch_models.sh) and the background reference
+    # (colour-histogram numbers only, built by scripts/build_background_reference.py).
+    yunet_model_path: str = "models/face_detection_yunet_2023mar.onnx"
+    background_reference_path: str = "app/adapters/vision/background_reference.json"
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:

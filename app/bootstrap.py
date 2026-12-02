@@ -7,8 +7,10 @@ from pathlib import Path
 from app.adapters.media.ffmpeg_extractor import FfmpegMediaExtractor
 from app.adapters.text.wordfreq_vocabulary import WordfreqVocabulary
 from app.adapters.transcript.vtt_reader import VttTranscriptReader
+from app.adapters.vision.frame_analyser import OpenCvFrameAnalyser, load_reference
+from app.adapters.vision.yunet_face_detector import YuNetFaceDetector
 from app.adapters.workspace import TempWorkspace
-from app.application.ports import MediaExtractor, TranscriptReader, Vocabulary
+from app.application.ports import FrameAnalyser, MediaExtractor, TranscriptReader, Vocabulary
 from app.config import Settings
 from app.domain.language import LanguageThresholds
 
@@ -37,6 +39,11 @@ def build_media_extractor(settings: Settings) -> MediaExtractor:
         frame_width=settings.frame_width,
         timeout_seconds=settings.ffmpeg_timeout_seconds,
     )
+
+
+def build_frame_analyser(settings: Settings) -> FrameAnalyser:
+    detector = YuNetFaceDetector(Path(settings.yunet_model_path))
+    return OpenCvFrameAnalyser(detector, load_reference(Path(settings.background_reference_path)))
 
 
 def build_workspace(settings: Settings) -> TempWorkspace:

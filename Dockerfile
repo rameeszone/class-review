@@ -15,6 +15,10 @@ WORKDIR /home/app/class-review
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
+# Model files are downloaded and checksum-verified at build time (never committed).
+COPY scripts/fetch_models.sh scripts/
+RUN bash scripts/fetch_models.sh models
+
 COPY .streamlit/ .streamlit/
 COPY app/ app/
 
