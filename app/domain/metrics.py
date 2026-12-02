@@ -17,9 +17,48 @@ class FrameObservation:
 
 
 @dataclass(frozen=True)
-class Absence:
+class Span:
+    """A stretch of time: where it starts and how long it lasts (seconds)."""
+
     start: float
     seconds: float
+
+
+@dataclass(frozen=True)
+class AudioMetrics:
+    duration: float
+    silence_ratio: float  # share of 1-second windows below the silence level
+    longest_silence: Span | None
+    teacher_loudness_db: float | None  # median loudness of the teacher's speech (dBFS)
+    teacher_variation_db: float | None  # median loudness variation within an utterance (low = monotone)
+    teacher_seconds: float  # how much teacher speech was measured
+    teacher_only: bool  # False: no teacher timings (no VTT), loudness is from the whole recording
+
+
+@dataclass(frozen=True)
+class TranscriptEvent:
+    """A moment in the anonymised transcript worth citing (e.g. a sound complaint)."""
+
+    timestamp: float
+    role: str  # "Teacher", "S1", ...
+    text: str  # anonymised text of the utterance
+
+
+@dataclass(frozen=True)
+class TranscriptMetrics:
+    duration: float
+    teacher_words: int
+    total_words: int
+    teacher_talk_share: float  # information only (criterion 10)
+    teacher_questions_per_minute: float
+    students_speaking: int
+    students_addressed: int  # distinct students the teacher names (criterion 3)
+    student_mentions: int
+    teacher_silences: tuple[Span, ...]  # teacher says nothing for >= the threshold (criterion 11)
+    teacher_last_spoke: float | None
+    minutes_after_teacher_last_spoke: float
+    sound_problems: tuple[TranscriptEvent, ...]  # complaints about hearing/seeing (criterion 12)
+    teacher_sound_checks: int  # routine "can you hear me?" checks, not problems
 
 
 @dataclass(frozen=True)
@@ -27,7 +66,7 @@ class VisualMetrics:
     frames: int
     teacher_tile_found: bool
     face_visible_ratio: float
-    longest_absence: Absence | None
+    longest_absence: Span | None
     face_brightness_median: float | None
     background_similarity: float | None  # whole-recording background vs reference, -1..1
     observations: tuple[FrameObservation, ...]
@@ -53,7 +92,7 @@ def summarise_visual(
     gaps = [b.timestamp - a.timestamp for a, b in zip(observations, observations[1:], strict=False)]
     interval = statistics.median(gaps) if gaps else 0.0
 
-    longest: Absence | None = None
+    longest: Span | None = None
     run_start: float | None = None
     run_frames = 0
     for obs in (*observations, None):
@@ -62,7 +101,7 @@ def summarise_visual(
             run_frames += 1
             continue
         if run_frames and (longest is None or run_frames * interval > longest.seconds):
-            longest = Absence(start=run_start or 0.0, seconds=run_frames * interval)
+            longest = Span(start=run_start or 0.0, seconds=run_frames * interval)
         run_frames = 0
 
     brightness = [o.face_brightness for o in observations if o.face_brightness is not None]
