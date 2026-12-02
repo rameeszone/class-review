@@ -45,7 +45,8 @@ def test_page_renders_with_real_headings_and_no_errors():
 def test_assess_without_input_asks_for_a_recording():
     at = AppTest.from_file(MAIN, default_timeout=60).run()
     at.button[0].click().run()
-    assert at.error[0].value == "Please upload a recording or paste a link first."
+    assert at.error[0].value.startswith("Please upload a recording or paste a link first.")
+    assert "may still be uploading" in at.error[0].value
 
 
 def test_link_option_shows_a_labelled_text_box():

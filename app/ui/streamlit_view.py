@@ -23,6 +23,11 @@ from app.ui.text_report import render_text
 
 VIDEO_TYPES = ["mp4", "mov", "mkv", "webm", "m4a"]
 
+# Also covers a click made while an upload is still in progress (found in B14). Streamlit shows the file
+# name at once and only a spinner (with no accessible label) while uploading, so say how long it takes.
+NO_INPUT = ("Please upload a recording or paste a link first. If you have just chosen a file, it may still "
+            "be uploading (roughly 30 seconds for every 50 MB): wait a moment, then press the button again.")
+
 INTRO = (
     "Upload a recording of an online chess class (or paste a link to it). The app rates the class as "
     "Poor, Average, Good or Excellent against a 12-point rubric based on the quality team's own review "
@@ -109,7 +114,7 @@ def render_page(
     st.header("2. Run the assessment")
     if st.button("Assess the recording", type="primary"):
         if video is None and not (link or "").strip():
-            st.error("Please upload a recording or paste a link first.")
+            st.error(NO_INPUT)
         elif not lock.acquire(blocking=False):
             st.warning("Another recording is being analysed on this server. Please wait a minute and try "
                        "again.")
