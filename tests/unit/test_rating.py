@@ -61,3 +61,24 @@ def test_strengths_and_weaknesses():
     assert [k.criterion for k in a.strengths] == ["C1", "C3"]
     assert [k.criterion for k in a.weaknesses] == ["C4", "C7"]
     assert a.weaknesses[0].observation.text == "no homework"
+
+
+def test_calibrated_cutoffs():
+    p = RatingPolicy()
+    assert (p.average, p.good, p.excellent) == (2.88, 3.72, 4.05)
+
+
+def test_quality_gate_two_serious_technical_problems_make_it_poor():
+    good_teaching = tuple(assessed(c, 5) for c in ("C1", "C2", "C3", "C4", "C5", "C6", "C9", "C11"))
+    gated = rate((*good_teaching, assessed("C7", 4), assessed("C8", 1), assessed("C12", 2)))
+    assert gated.rating is Rating.POOR and gated.gated and gated.score > 4
+    assert gated.technical_problems == ("the 8x8 branded background was not used",
+                                        "repeated sound or connection problems")
+
+
+def test_quality_gate_needs_two_problems_and_can_be_disabled():
+    teaching = tuple(assessed(c, 5) for c in ("C1", "C2", "C3", "C4", "C5", "C6", "C9", "C11", "C7", "C12"))
+    one = rate((*teaching, assessed("C8", 1)))
+    assert not one.gated and one.rating is Rating.EXCELLENT and len(one.technical_problems) == 1
+    two = (*teaching[:-2], assessed("C7", 1), assessed("C12", 1), assessed("C8", 5))
+    assert rate(two, RatingPolicy(quality_gate_flags=0)).gated is False

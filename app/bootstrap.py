@@ -94,8 +94,13 @@ def build_criterion_judge(settings: Settings) -> CriterionJudge | None:
     return LlmCriterionJudge(client) if client is not None else None
 
 
-def build_assess_recording(settings: Settings, use_llm: bool = True) -> AssessRecording:
-    """The whole pipeline, wired. Also removes run folders left behind by an earlier crash."""
+def build_assess_recording(
+    settings: Settings, use_llm: bool = True, judge: CriterionJudge | None = None
+) -> AssessRecording:
+    """The whole pipeline, wired. Also removes run folders left behind by an earlier crash.
+
+    `judge` overrides the configured LLM judge (used by scripts/calibrate.py to count tokens).
+    """
     workspace = build_workspace(settings)
     workspace.sweep_stale(settings.workspace_max_age_hours)
     return AssessRecording(
@@ -107,7 +112,7 @@ def build_assess_recording(settings: Settings, use_llm: bool = True) -> AssessRe
         language_thresholds=build_language_thresholds(settings),
         frame_analyser=build_frame_analyser(settings),
         audio_analyser=build_audio_analyser(settings),
-        judge=build_criterion_judge(settings) if use_llm else None,
+        judge=judge if judge is not None else (build_criterion_judge(settings) if use_llm else None),
         teacher_silence_min_seconds=settings.teacher_silence_min_seconds,
     )
 

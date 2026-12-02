@@ -22,7 +22,7 @@ _WINDOW = 0.25  # seconds
 
 def _db(samples: np.ndarray) -> float:
     rms = float(np.sqrt(np.mean(np.square(samples, dtype=np.float64)))) if samples.size else 0.0
-    return 20 * np.log10(rms / 32768) if rms > 0 else -100.0
+    return float(20 * np.log10(rms / 32768)) if rms > 0 else -100.0  # plain float, not numpy
 
 
 class NumpyAudioAnalyser:
