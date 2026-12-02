@@ -11,7 +11,11 @@ def render_text(report: AssessmentReport) -> str:
     out: list[str] = []
     rating = a.rating.value if a.rating else "Not rated (nothing could be assessed)"
     score = f" (score {a.score:.2f} of 5)" if a.score is not None else ""
-    out += [f"RATING: {rating}{score}", f"Confidence: {a.confidence.value}"]
+    out.append(f"RATING: {rating}{score}")
+    if a.gated:
+        problems = "; ".join(a.technical_problems)
+        out.append(f"Rated Poor because of serious technical problems: {problems}.")
+    out.append(f"Confidence: {a.confidence.value}")
     out += [f"  - {r}" for r in a.confidence_reasons]
     source = f.transcript_source.value if f.transcript_source else "none"
     language = f.language.band.value if f.language else "not checked"

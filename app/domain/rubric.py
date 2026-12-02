@@ -77,7 +77,9 @@ class CriterionResult:
 
 
 def assessed(criterion: str, score: int, *observations: Observation, reason: str = "") -> CriterionResult:
-    return CriterionResult(criterion, CriterionStatus.ASSESSED, max(1, min(5, score)), observations, reason)
+    # int(): measurements may arrive as numpy numbers; results must be plain ints (JSON, comparisons).
+    plain = int(max(1, min(5, score)))
+    return CriterionResult(criterion, CriterionStatus.ASSESSED, plain, observations, reason)
 
 
 def not_assessable(criterion: str, reason: str) -> CriterionResult:

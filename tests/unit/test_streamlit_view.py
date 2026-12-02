@@ -22,7 +22,7 @@ def _report():
 
 
 def test_result_line_states_the_rating_in_words():
-    assert result_line(_report()) == "Rating: Good (score 3.7 of 5)"  # (2*5 + 1.5*2) / 3.5
+    assert result_line(_report()) == "Rating: Average (score 3.7 of 5)"  # (2*5 + 1.5*2) / 3.5 = 3.71 < 3.72
 
 
 def test_criteria_rows_have_text_results_and_evidence():
