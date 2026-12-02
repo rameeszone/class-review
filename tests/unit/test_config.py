@@ -22,3 +22,9 @@ def test_dotenv_fills_gaps_but_environment_wins(tmp_path):
 def test_api_key_is_never_shown_in_repr():
     s = Settings(llm_api_key="sk-secret-value")
     assert "sk-secret-value" not in repr(s)
+
+
+def test_dotenv_with_a_windows_byte_order_mark(tmp_path):
+    env_file = tmp_path / ".env"
+    env_file.write_bytes("﻿CLASS_REVIEW_LLM_MODEL=bom-ok\n".encode())
+    assert Settings.from_env({}, dotenv=env_file).llm_model == "bom-ok"
