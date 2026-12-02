@@ -186,7 +186,12 @@ class AssessRecording:
                          for c in (*LLM_IDS, "C6"))
         judged = run.guarded("Judging the teaching (language model)", 0.95,
                              lambda: self._judge.judge(anon, facts_t, language))
-        return judged or tuple(not_assessable(c, "The language model step failed.") for c in (*LLM_IDS, "C6"))
+        judged = judged or tuple(not_assessable(c, "The language model step failed.")
+                                 for c in (*LLM_IDS, "C6"))
+        failure = next((r.reason for r in judged if r.reason.startswith("The language model")), None)
+        if failure and not any(r.score is not None for r in judged if r.criterion in LLM_IDS):
+            run.problems.append(f"{failure} The rating uses the measured criteria only.")
+        return judged
 
     @staticmethod
     def _criteria(media, visual, audio, facts_t, raw, judged) -> tuple[CriterionResult, ...]:

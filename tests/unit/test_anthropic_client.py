@@ -55,3 +55,37 @@ def test_bootstrap_provider_registry():
     assert isinstance(build_llm_client(Settings(llm_api_key="sk-test")), AnthropicJsonClient)
     with pytest.raises(ValueError, match="unknown LLM provider"):
         build_llm_client(Settings(llm_api_key="k", llm_provider="nope"))
+
+
+def _api_error(cls, status: int, message: str):
+    import httpx2
+
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    return cls(message, response=httpx2.Response(status, request=request), body=None)
+
+
+class RaisingSdk:
+    def __init__(self, error):
+        def create(**kwargs):
+            raise error
+
+        self.beta = SimpleNamespace(messages=SimpleNamespace(create=create))
+
+
+@pytest.mark.parametrize(("error", "expected"), [
+    (("BadRequestError", 400, "Your credit balance is too low to access the Anthropic API."),
+     "run out of credit"),
+    (("PaymentRequiredError", 402, "Payment required"), "run out of credit"),
+    (("ContractSpendLimitReachedError", 429, "Spend limit reached"), "run out of credit"),
+    (("RateLimitError", 429, "Too many requests"), "busy (rate limited)"),
+    (("AuthenticationError", 401, "invalid x-api-key"), "API key is not valid"),
+    (("InternalServerError", 500, "Overloaded"), "HTTP 500"),
+])
+def test_api_errors_become_plain_reasons(error, expected):
+    import anthropic
+
+    name, status, message = error
+    err = _api_error(getattr(anthropic, name), status, message)
+    with pytest.raises(LLMError, match=expected.replace("(", r"\(").replace(")", r"\)")) as raised:
+        AnthropicJsonClient("unused", sdk=RaisingSdk(err)).complete_json("s", "u", {})
+    assert "sk-" not in str(raised.value)

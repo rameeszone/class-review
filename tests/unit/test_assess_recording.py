@@ -179,3 +179,21 @@ def test_without_vtt_the_audio_is_transcribed_locally():
     assert any("transcribed on this server" in p for p in report.problems)
     c6 = status["C6"]
     assert any("teacher not separated" in o.text for o in c6.observations)  # whole-recording loudness
+
+
+class FailingJudge:
+    """Like the real judge when the LLM call fails (e.g. out of credit)."""
+
+    def judge(self, transcript, facts, language):
+        from app.domain.rubric import not_assessable
+
+        reason = ("The language model could not judge this class (the language model account has run out "
+                  "of credit or reached its spending limit).")
+        return tuple(not_assessable(c, reason) for c in ("C1", "C2", "C3", "C4", "C5", "C6"))
+
+
+def test_llm_failure_is_listed_as_a_problem_and_the_rating_still_comes():
+    pipeline, _ = _pipeline(judge=FailingJudge())
+    report = pipeline.run(AssessmentRequest(Path("v.mp4"), Path("t.vtt")))
+    assert report.assessment.rating is not None
+    assert any("run out of credit" in p and "measured criteria only" in p for p in report.problems)

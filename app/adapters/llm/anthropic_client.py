@@ -19,6 +19,30 @@ from app.application.ports import LLMError
 
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
+# Out of credit / spending limits. Checked BEFORE rate limits: the SDK's spend-limit errors are
+# subclasses of RateLimitError, and "try again later" would be the wrong advice (found in B14).
+_BILLING_ERRORS = tuple(
+    getattr(anthropic, name) for name in (
+        "PaymentRequiredError", "ContractSpendLimitReachedError", "EnforcedSpendLimitReachedError",
+        "LinkedOrganizationSpendLimitReachedError", "LinkedOrganizationBillingUnavailableError",
+        "OrganizationOnHoldError",
+    ) if hasattr(anthropic, name)
+)
+OUT_OF_CREDIT = "the language model account has run out of credit or reached its spending limit"
+
+
+def describe_api_error(err: anthropic.APIStatusError) -> str:
+    """A safe, plain-English reason (never the prompt, never the key)."""
+    if isinstance(err, _BILLING_ERRORS) or "credit balance" in str(err).lower():
+        return OUT_OF_CREDIT
+    if isinstance(err, anthropic.AuthenticationError):
+        return "the language model API key is not valid"
+    if isinstance(err, anthropic.PermissionDeniedError):
+        return "the language model API key is not allowed to use this model"
+    if isinstance(err, anthropic.RateLimitError):
+        return "the language model service is busy (rate limited); try again in a minute"
+    return f"the language model service returned an error (HTTP {err.status_code})"
+
 
 class AnthropicJsonClient:
     def __init__(
@@ -46,11 +70,9 @@ class AnthropicJsonClient:
                 fallbacks="default",
             )
         except anthropic.APIConnectionError as err:
-            raise LLMError("could not reach the LLM service") from err
-        except anthropic.RateLimitError as err:
-            raise LLMError("the LLM service is rate limited; try again later") from err
+            raise LLMError("could not reach the language model service") from err
         except anthropic.APIStatusError as err:
-            raise LLMError(f"the LLM service returned an error (HTTP {err.status_code})") from err
+            raise LLMError(describe_api_error(err)) from err
 
         usage = getattr(response, "usage", None)
         self.last_usage = {
