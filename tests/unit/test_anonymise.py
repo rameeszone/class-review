@@ -100,7 +100,7 @@ def test_name_key_ignores_h_and_doubled_letters(a, b):
 
 
 class StrictVocabulary:
-    """Only very common words (the strict list) - 'pearson' and 'correct' are not in it."""
+    """Only very common words (the strict list) - 'quellion' and 'correct' are not in it."""
 
     WORDS = frozenset({"okay", "so", "why", "are", "you", "the", "is", "good", "move", "rook"})
 
@@ -110,18 +110,18 @@ class StrictVocabulary:
 
 def _run_strict(text: str) -> str:
     vocab = FakeVocabulary()
-    vocab_with_name = type("V", (), {"is_common": lambda self, w: w.lower() in vocab.WORDS | {"pearson",
+    vocab_with_name = type("V", (), {"is_common": lambda self, w: w.lower() in vocab.WORDS | {"quellion",
                                                                                              "correct"}})()
     t = Transcript((Segment(0, 1, None, text),), TranscriptSource.ASR)
     return anonymise(t, {}, vocab_with_name, StrictVocabulary()).segments[0].text
 
 
 def test_common_word_names_are_masked_mid_sentence():
-    assert _run_strict("Okay so Pearson, why are you so silent?") == "Okay so [NAME], why are you so silent?"
+    assert _run_strict("Okay so Quellion, why are you so silent?") == "Okay so [NAME], why are you so silent?"
 
 
 def test_common_word_names_are_masked_as_a_direct_address_at_the_start():
-    assert _run_strict("Pearson, why are you so silent?") == "[NAME], why are you so silent?"
+    assert _run_strict("Quellion, why are you so silent?") == "[NAME], why are you so silent?"
 
 
 def test_sentence_starts_and_common_openers_are_kept():
