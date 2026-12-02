@@ -100,7 +100,27 @@ def _is_capitalised(word: str) -> bool:
     return word[0].isupper() and any(c.islower() for c in word[1:])
 
 
-def _mask_text(text: str, names: _NameIndex, vocabulary: Vocabulary) -> str:
+# Common sentence openers that may be followed by a comma; kept even under the stricter name test.
+OPENERS = frozenset({
+    "okay", "ok", "alright", "yes", "yeah", "no", "so", "now", "well", "good", "great", "nice", "right",
+    "sorry", "hello", "hi", "hey", "wait", "correct", "excellent", "awesome", "brilliant", "perfect",
+    "super", "fine", "exactly", "absolutely", "actually", "basically", "anyway", "then", "also", "and",
+    "but", "first", "next", "finally", "everyone", "everybody", "guys", "sir", "madam", "please", "thanks",
+    "thank", "bye", "see", "listen", "look", "come", "today", "tomorrow", "yesterday",
+})
+
+
+def _name_position(text: str, start: int, end: int) -> bool:
+    """Where a capitalised word is most likely a name (D5 hardening, found in B12):
+    in the middle of a sentence, or opening a sentence as a direct address ("Kiaan, your move")."""
+    before = text[:start].rstrip()
+    sentence_start = before == "" or before[-1] in ".?!"
+    if not sentence_start:
+        return True
+    return text[end:end + 1] == ","
+
+
+def _mask_text(text: str, names: _NameIndex, vocabulary: Vocabulary, strict: Vocabulary) -> str:
     text = _EMAIL.sub("[EMAIL]", text)
     text = _URL.sub("[URL]", text)
     text = _LONG_NUMBER.sub("[NUMBER]", text)
@@ -114,20 +134,34 @@ def _mask_text(text: str, names: _NameIndex, vocabulary: Vocabulary) -> str:
             return role.label
         if capitalised and not common:
             return NAME_MASK
+        if (capitalised and word.lower() not in OPENERS and not strict.is_common(word)
+                and _name_position(text, match.start(), match.end())):
+            return NAME_MASK
         return word
 
     return _WORD.sub(replace, text)
 
 
-def anonymise(transcript: Transcript, roles: dict[str, Role], vocabulary: Vocabulary) -> AnonymisedTranscript:
-    """Return the transcript with every speaker replaced by a role and names masked in the text."""
+def anonymise(
+    transcript: Transcript,
+    roles: dict[str, Role],
+    vocabulary: Vocabulary,
+    strict_vocabulary: Vocabulary | None = None,
+) -> AnonymisedTranscript:
+    """Return the transcript with every speaker replaced by a role and names masked in the text.
+
+    `strict_vocabulary` (a list of only very common words, plus chess terms) applies where a capitalised
+    word is most likely a name: mid-sentence, or as a direct address at the start ("Kiaan, ...").
+    Without it, `vocabulary` is used everywhere (the original D5 rule).
+    """
+    strict = strict_vocabulary or vocabulary
     names = _NameIndex(roles)
     segments = tuple(
         AnonymisedSegment(
             start=seg.start,
             end=seg.end,
             role=roles.get(seg.speaker, UNKNOWN) if seg.speaker else UNKNOWN,
-            text=_mask_text(seg.text, names, vocabulary),
+            text=_mask_text(seg.text, names, vocabulary, strict),
         )
         for seg in transcript.segments
     )

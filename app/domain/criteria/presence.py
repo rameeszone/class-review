@@ -19,7 +19,8 @@ class PresenceThresholds:  # provisional, calibrated in B11
 
 def teacher_presence(m: TranscriptMetrics, t: PresenceThresholds = PresenceThresholds()) -> CriterionResult:
     if m.teacher_last_spoke is None:
-        return not_assessable("C11", "The teacher's speech could not be identified in the transcript.")
+        return not_assessable("C11", "The teacher's speech could not be identified (the transcript has no "
+                                     "speaker names, e.g. no .vtt was uploaded).")
     score = 5
     longest = max((s.seconds for s in m.teacher_silences), default=0.0) / 60
     if longest >= t.long_silence_minutes:

@@ -14,7 +14,7 @@ from app.application.ports import LLMClient, LLMError
 from app.domain.evidence import locate_quote, parse_clock
 from app.domain.language import LanguageBand, LanguageReport
 from app.domain.metrics import TranscriptMetrics
-from app.domain.models import AnonymisedTranscript
+from app.domain.models import AnonymisedTranscript, RoleKind
 from app.domain.rubric import CriterionResult, Observation, assessed, clock, not_assessable
 
 LLM_CRITERIA = ("C1", "C2", "C3", "C4", "C5", "C6")
@@ -67,12 +67,22 @@ def build_user_prompt(
         (_PROMPTS / "rubric.md").read_text(encoding="utf-8").strip(),
         "",
         "Measured facts (from the transcript, for context):",
-        f"- Recording length: {facts.duration / 60:.0f} min; students who spoke: {facts.students_speaking}; "
-        f"students the teacher addressed by name: {facts.students_addressed} "
-        f"({facts.student_mentions} times).",
-        f"- Teacher's share of the words: {facts.teacher_talk_share:.0%}; teacher questions per minute: "
-        f"{facts.teacher_questions_per_minute:.1f}.",
     ]
+    if all(s.role.kind is RoleKind.UNKNOWN for s in transcript.segments):
+        lines += [
+            f"- Recording length: {facts.duration / 60:.0f} min.",
+            "- This transcript was made by local speech recognition WITHOUT speaker names: every line is "
+            "labelled 'Unknown'. Work out from the content which lines are the teacher's. Students' names "
+            "may be masked as [NAME].",
+        ]
+    else:
+        lines += [
+            f"- Recording length: {facts.duration / 60:.0f} min; students who spoke: "
+            f"{facts.students_speaking}; students the teacher addressed by name: {facts.students_addressed} "
+            f"({facts.student_mentions} times).",
+            f"- Teacher's share of the words: {facts.teacher_talk_share:.0%}; teacher questions per minute: "
+            f"{facts.teacher_questions_per_minute:.1f}.",
+        ]
     if language.band is LanguageBand.MEDIUM:
         spans = ", ".join(f"{clock(w.start)}-{clock(w.end)}" for w in language.unreliable_windows)
         spans = spans or "some parts"

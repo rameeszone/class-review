@@ -64,7 +64,8 @@ def compute_transcript_metrics(
         if seg.role.kind is RoleKind.TEACHER and _SOUND_CHECK.search(seg.text):
             checks += 1
         elif _SOUND_PROBLEM.search(seg.text) and (
-            seg.role.kind is not RoleKind.TEACHER or _TEACHER_SOUND_PROBLEM.search(seg.text)
+            # students: any complaint; teacher and unknown speakers (no .vtt, B12): hearing/connection only
+            seg.role.kind is RoleKind.STUDENT or _TEACHER_SOUND_PROBLEM.search(seg.text)
         ):
             problems.append(TranscriptEvent(seg.start, seg.role.label, seg.text))
 

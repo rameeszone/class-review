@@ -20,6 +20,7 @@ from app.application.ports import (
     ExtractedMedia,
     FrameAnalyser,
     MediaExtractor,
+    Transcriber,
     TranscriptReader,
     Vocabulary,
     Workspace,
@@ -87,7 +88,11 @@ class AssessRecording:
         judge: CriterionJudge | None,
         policy: RatingPolicy | None = None,
         teacher_silence_min_seconds: float = 180.0,
+        transcriber: Transcriber | None = None,
+        strict_vocabulary: Vocabulary | None = None,
     ) -> None:
+        self._transcriber = transcriber
+        self._strict = strict_vocabulary
         self._workspace = workspace
         self._extractor = extractor
         self._reader = transcript_reader
@@ -107,13 +112,13 @@ class AssessRecording:
                                              lambda: self._extractor.extract(request.video_path, folder))
             run.problems.extend(media.problems)
 
-            raw = self._read_transcript(request, run)
+            raw = self._read_transcript(request, media, run)
             anon: AnonymisedTranscript | None = None
             language: LanguageReport | None = None
             facts_t: TranscriptMetrics | None = None
             if raw is not None:
                 anon = run.guarded("Anonymising the transcript", 0.40,
-                                   lambda: anonymise(raw, assign_roles(raw), self._vocabulary))
+                                   lambda: anonymise(raw, assign_roles(raw), self._vocabulary, self._strict))
             if anon is not None:
                 language = run.guarded("Checking the transcript language", 0.45,
                                        lambda: assess_language(anon, self._lexicon, self._thresholds))
@@ -152,12 +157,22 @@ class AssessRecording:
 
     # ------------------------------------------------------------------ steps
 
-    def _read_transcript(self, request: AssessmentRequest, run: _Run) -> Transcript | None:
-        if request.vtt_path is None:
+    def _read_transcript(
+        self, request: AssessmentRequest, media: ExtractedMedia, run: _Run
+    ) -> Transcript | None:
+        if request.vtt_path is not None:
+            transcript = run.guarded("Reading the transcript", 0.35,
+                                     lambda: self._reader.read(request.vtt_path))
+        elif self._transcriber is not None and media.audio_path is not None:
+            run.problems.append("No transcript (.vtt) was uploaded: the audio was transcribed on this server "
+                                "(less accurate, no speaker names), so teacher presence and talk share "
+                                "could not be assessed.")
+            transcript = run.guarded("Transcribing the audio (this takes a few minutes)", 0.55,
+                                     lambda: self._transcriber.transcribe(media.audio_path))
+        else:
             run.problems.append("No transcript (.vtt) was uploaded, so the spoken-content criteria "
                                 "could not be assessed.")
             return None
-        transcript = run.guarded("Reading the transcript", 0.35, lambda: self._reader.read(request.vtt_path))
         if transcript is not None and not transcript.segments:
             run.problems.append("The transcript file has no readable lines.")
             return None
