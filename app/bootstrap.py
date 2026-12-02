@@ -13,6 +13,7 @@ from app.adapters.transcript.vtt_reader import VttTranscriptReader
 from app.adapters.vision.frame_analyser import OpenCvFrameAnalyser, load_reference
 from app.adapters.vision.yunet_face_detector import YuNetFaceDetector
 from app.adapters.workspace import TempWorkspace
+from app.application.assess_recording import AssessRecording
 from app.application.ports import (
     AudioAnalyser,
     CriterionJudge,
@@ -90,6 +91,24 @@ def build_llm_client(settings: Settings) -> LLMClient | None:
 def build_criterion_judge(settings: Settings) -> CriterionJudge | None:
     client = build_llm_client(settings)
     return LlmCriterionJudge(client) if client is not None else None
+
+
+def build_assess_recording(settings: Settings, use_llm: bool = True) -> AssessRecording:
+    """The whole pipeline, wired. Also removes run folders left behind by an earlier crash."""
+    workspace = build_workspace(settings)
+    workspace.sweep_stale(settings.workspace_max_age_hours)
+    return AssessRecording(
+        workspace=workspace,
+        extractor=build_media_extractor(settings),
+        transcript_reader=build_transcript_reader(),
+        vocabulary=build_vocabulary(settings),
+        lexicon=build_english_lexicon(settings),
+        language_thresholds=build_language_thresholds(settings),
+        frame_analyser=build_frame_analyser(settings),
+        audio_analyser=build_audio_analyser(settings),
+        judge=build_criterion_judge(settings) if use_llm else None,
+        teacher_silence_min_seconds=settings.teacher_silence_min_seconds,
+    )
 
 
 def build_workspace(settings: Settings) -> TempWorkspace:
